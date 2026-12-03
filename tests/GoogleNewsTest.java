@@ -70,6 +70,9 @@ public final class GoogleNewsTest {
         assert new GoogleNewsPlugin.Settings(grouped).storyLimit() == 12;
         grouped.put("perScreen", 1);
         assert new GoogleNewsPlugin.Settings(grouped).storyLimit() == 10;
+        assert !new GoogleNewsPlugin.Settings(grouped).hideStatic : "Static elements show unless asked otherwise";
+        grouped.put("hideStatic", true);
+        assert new GoogleNewsPlugin.Settings(grouped).hideStatic;
         assert HeadlineFeed.unescape("&amp;lt;&#39;&#x41;&bogus;").equals("&lt;'A&bogus;");
 
         List<Map<String, Object>> stories = HeadlineFeed.parse(feed(), 10);
@@ -141,6 +144,38 @@ public final class GoogleNewsTest {
 
         plugin.stop();
         assert host.removed;
+
+        // Hide static elements: the badges go, so the logos are not downloaded at all.
+        Host plainHost = new Host();
+        GoogleNewsPlugin plain = new GoogleNewsPlugin();
+        final List<String> plainRequests = java.util.Collections.synchronizedList(new ArrayList<>());
+        plain.fetcher = new GoogleNewsPlugin.Fetcher() {
+            public String feed(String url) { plainRequests.add(url); return GoogleNewsTest.feed(); }
+            public byte[] image(String url) { plainRequests.add(url); return new byte[] {(byte) 0x89, 'P', 'N', 'G'}; }
+        };
+        Map<String, Object> plainSettings = new HashMap<>();
+        plainSettings.put("hideStatic", true);
+        plain.start(plainHost, plainSettings);
+        waitFor(() -> plainHost.documents.size() >= 2 && plainHost.status != null);
+        String plainShown = plainHost.documents.get(plainHost.documents.size() - 1);
+        assert plainShown.contains("\"hideStatic\":true") : plainShown;
+        assert plainRequests.size() == 1 : "Only the feed, no logos: " + plainRequests;
+
+        // Turning it off needs the logos it now shows, so it refreshes the feed and downloads them.
+        plainSettings.put("hideStatic", false);
+        plain.configure(plainSettings);
+        waitFor(() -> plainRequests.size() > 1 && plainHost.documents.get(plainHost.documents.size() - 1).contains("\"hideStatic\":false"));
+        assert plainRequests.get(plainRequests.size() - 1).startsWith("https://encrypted-tbn0.gstatic.com/") : plainRequests;
+        plain.stop();
+
+        // The template must use the setting, not just advertise it in the manifest.
+        String template = new String(java.nio.file.Files.readAllBytes(
+            java.nio.file.Paths.get("assets/screensaver/index.html")), StandardCharsets.UTF_8);
+        assert template.contains("options.hideStatic") : "The template must read hideStatic";
+        assert template.contains("body.plain .brand") && template.contains("body.plain .progress")
+            && template.contains("body.plain .outlet img, body.plain .outlet .initial")
+            : "The template must hide the static elements";
+
         System.out.println("GoogleNewsTest passed");
     }
 

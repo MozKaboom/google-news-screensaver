@@ -142,6 +142,13 @@
   .notice .mark { width: calc(var(--unit) * 7); height: calc(var(--unit) * 7); padding: 0 calc(var(--unit) * 1.4); animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.45; } }
   .stale { color: #ffb4a8; }
+  /* Hide static elements: the brand bar, the progress bars and each outlet's badge never move
+     between screens, so on an OLED panel they are the first thing to mark. The class comes from
+     the setting before the slides are built, so the headlines get the space they free up. */
+  body.plain .brand, body.plain .progress { display: none; }
+  body.plain .outlet img, body.plain .outlet .initial { display: none; }
+  /* With the clock off as well nothing is left at the top, so the headlines take it back. */
+  body.plain.no-clock .content { top: calc(var(--unit) * 5); bottom: calc(var(--unit) * 5); }
 </style>
 </head>
 <body>
@@ -163,6 +170,9 @@
   var seconds = Math.max(5, Number(options.secondsPerStory) || 12);
   document.documentElement.style.setProperty('--duration', seconds + 's');
   if (options.language) document.documentElement.lang = options.language;
+  // Set before the slides are built: the layout and the text fitting both depend on it.
+  if (options.hideStatic) document.body.classList.add('plain');
+  if (options.showClock === false) document.body.classList.add('no-clock');
 
   // Base, first glow and second glow for each slide, in turn.
   var palettes = [
