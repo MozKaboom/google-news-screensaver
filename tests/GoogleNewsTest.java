@@ -73,6 +73,9 @@ public final class GoogleNewsTest {
         assert !new GoogleNewsPlugin.Settings(grouped).hideStatic : "Static elements show unless asked otherwise";
         grouped.put("hideStatic", true);
         assert new GoogleNewsPlugin.Settings(grouped).hideStatic;
+        assert !new GoogleNewsPlugin.Settings(grouped).clockSwap : "The clock stays put unless asked otherwise";
+        grouped.put("clockSwap", true);
+        assert new GoogleNewsPlugin.Settings(grouped).clockSwap;
         assert HeadlineFeed.unescape("&amp;lt;&#39;&#x41;&bogus;").equals("&lt;'A&bogus;");
 
         List<Map<String, Object>> stories = HeadlineFeed.parse(feed(), 10);
@@ -126,6 +129,14 @@ public final class GoogleNewsTest {
         assert host.documents.get(host.documents.size() - 1).contains("\"showClock\":false");
         assert requests.size() == logoRequests + 1;
 
+        // The corner swap is a display-only change as well, so it must reach the page without a fetch.
+        int beforeSwap = host.documents.size();
+        settings.put("clockSwap", true);
+        plugin.configure(settings);
+        waitFor(() -> host.documents.size() > beforeSwap);
+        assert host.documents.get(host.documents.size() - 1).contains("\"clockSwap\":true");
+        assert requests.size() == logoRequests + 1;
+
         // A new section refetches, and known logos come from the cache.
         settings.put("section", "Business");
         plugin.configure(settings);
@@ -175,6 +186,15 @@ public final class GoogleNewsTest {
         assert template.contains("body.plain .brand") && template.contains("body.plain .progress")
             && template.contains("body.plain .outlet img, body.plain .outlet .initial")
             : "The template must hide the static elements";
+        assert template.contains("options.clockSwap") : "The template must read clockSwap";
+        assert template.contains("body.clock-left .clock { order: -1; text-align: left; }")
+            && template.contains("body.clock-left .brand { order: 1; }")
+            : "The template must move the clock and the bar to opposite ends";
+        assert template.contains("Math.floor(Date.now() / half) % 2 === 1")
+            : "The corner must come from the wall clock, not from a counter that a republish resets";
+        assert template.contains("body.plain .top { justify-content: flex-end; }")
+            && template.contains("body.plain.clock-left .top { justify-content: flex-start; }")
+            : "With the bar hidden the clock alone would sit on the left";
 
         System.out.println("GoogleNewsTest passed");
     }

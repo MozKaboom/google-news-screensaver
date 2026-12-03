@@ -221,6 +221,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
         final boolean showLogos;
         final boolean showCoverage;
         final boolean showClock;
+        final boolean clockSwap;
         final boolean hideStatic;
 
         Settings(Map<String, Object> values) {
@@ -234,6 +235,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             showLogos = flag(values.get("showLogos"), true);
             showCoverage = flag(values.get("showCoverage"), true);
             showClock = flag(values.get("showClock"), true);
+            clockSwap = flag(values.get("clockSwap"), false);
             hideStatic = flag(values.get("hideStatic"), false);
         }
 
@@ -260,6 +262,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             options.put("secondsPerStory", secondsPerStory);
             options.put("showCoverage", showCoverage);
             options.put("showClock", showClock);
+            options.put("clockSwap", clockSwap);
             options.put("hideStatic", hideStatic);
             return options;
         }
@@ -285,11 +288,11 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             return edition.equals(o.edition) && section.equals(o.section) && search.equals(o.search)
                 && storyCount == o.storyCount && perScreen == o.perScreen && secondsPerStory == o.secondsPerStory && refreshMinutes == o.refreshMinutes
                 && showLogos == o.showLogos && showCoverage == o.showCoverage && showClock == o.showClock
-                && hideStatic == o.hideStatic;
+                && clockSwap == o.clockSwap && hideStatic == o.hideStatic;
         }
 
         @Override public int hashCode() {
-            return Objects.hash(edition, section, search, storyCount, perScreen, secondsPerStory, refreshMinutes, showLogos, showCoverage, showClock, hideStatic);
+            return Objects.hash(edition, section, search, storyCount, perScreen, secondsPerStory, refreshMinutes, showLogos, showCoverage, showClock, clockSwap, hideStatic);
         }
     }
 }

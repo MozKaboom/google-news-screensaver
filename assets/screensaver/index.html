@@ -122,6 +122,14 @@
   .mark i:nth-child(3) { width: 90%; }
   .brand small { font-weight: 400; color: var(--muted); letter-spacing: 0.06em; text-transform: none; }
   .clock { text-align: right; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
+  /* With the brand bar hidden the clock is the row's only child, and space-between would put it on
+     the left. Push it to the right so Show clock still means the top right corner. */
+  body.plain .top { justify-content: flex-end; }
+  body.plain.clock-left .top { justify-content: flex-start; }
+  /* The clock changes ends on the half hour, so neither corner holds it for long. With the
+     brand bar showing, the bar changes ends with it, which spreads that out too. */
+  body.clock-left .clock { order: -1; text-align: left; }
+  body.clock-left .brand { order: 1; }
   .clock .time { font-size: calc(var(--unit) * 5); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
   .clock .date { font-size: calc(var(--unit) * 1.7); color: var(--muted); margin-top: calc(var(--unit) * 0.6); }
   .progress {
@@ -223,6 +231,19 @@
     };
     tick();
     setInterval(tick, 1000 * 15);
+    // Half-hourly corner swap, timed off the wall clock: a republish at a refresh boundary lands
+    // on the same side as before, and every kiosk showing the same half hour agrees.
+    if (options.clockSwap) {
+      var half = 30 * 60 * 1000;
+      var place = function () {
+        document.body.classList.toggle('clock-left', Math.floor(Date.now() / half) % 2 === 1);
+      };
+      var flip = function () {
+        place();
+        setTimeout(flip, half - (Date.now() % half));
+      };
+      flip();
+    }
   }
 
   var root = document.getElementById('slides');

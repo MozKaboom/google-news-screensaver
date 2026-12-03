@@ -51,6 +51,7 @@ The **Refresh headlines** action loads the latest headlines right away. Run it f
 | Show outlet logos | On | Download each outlet's logo from Google. Turn off to show its initial instead. |
 | Show other coverage | On | Name the other outlets covering each story, when Google News groups them. |
 | Show clock | On | The time and date in the top right corner. |
+| Move the clock between corners | Off | Move the clock between the top corners every 30 minutes, on the half hour. With **Hide static elements** off, the Google News bar changes ends with it. |
 | Hide static elements | Off | Remove the brand bar, the progress bars and the outlet badges, which stay in the same place on every screen. For an OLED panel that can burn in. |
 
 ### OLED panels
@@ -59,7 +60,14 @@ The brand bar, the progress bars and each outlet's badge are in the same place o
 panel that shows them for hours can keep a ghost of them. **Hide static elements** removes all three:
 the headlines use the space the brand bar and the progress bars had, and each story keeps its outlet's
 name as text. It overrides **Show outlet logos**, and while it is on the plugin does not download any
-logos. The clock is left alone because its digits change; turn it off too if that's not enough.
+logos.
+
+**Move the clock between corners** is the softer option for the clock itself. It swaps the clock between
+the top corners on the half hour, so each corner carries it half the time. The side comes from the wall
+clock rather than from a count of swaps, so a refresh at a screen boundary never leaves it stuck on one
+side, and two kiosks showing the same half hour agree. With the brand bar on, the bar changes ends with
+the clock, which spreads that out too. Moving the clock halves the time each corner holds it; removing
+the elements above is still the stronger fix.
 
 ## Data and privacy
 

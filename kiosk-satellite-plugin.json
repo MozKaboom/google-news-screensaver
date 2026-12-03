@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "google-news-headlines",
   "name": "Google News Headlines",
-  "version": "1.1.0",
+  "version": "1.2.1",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.10.45",
@@ -110,6 +110,14 @@
       "default": true,
       "group": "Appearance",
       "description": "Show the time and date in the top right corner."
+    },
+    {
+      "key": "clockSwap",
+      "type": "boolean",
+      "title": "Move the clock between corners",
+      "default": false,
+      "group": "Appearance",
+      "description": "Move the clock between the top corners every 30 minutes, on the half hour, so neither corner holds it for long. With Hide static elements off, the Google News bar changes ends with it."
     },
     {
       "key": "hideStatic",
