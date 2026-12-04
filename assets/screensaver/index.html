@@ -122,6 +122,14 @@
   .mark i:nth-child(3) { width: 90%; }
   .brand small { font-weight: 400; color: var(--muted); letter-spacing: 0.06em; text-transform: none; }
   .clock { text-align: right; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); }
+  /* With the brand bar hidden the clock is the row's only child, and space-between would put it on
+     the left. Push it to the right so Show clock still means the top right corner. */
+  body.plain .top { justify-content: flex-end; }
+  body.plain.clock-left .top { justify-content: flex-start; }
+  /* The clock changes ends on the half hour, so neither corner holds it for long. With the
+     brand bar showing, the bar changes ends with it, which spreads that out too. */
+  body.clock-left .clock { order: -1; text-align: left; }
+  body.clock-left .brand { order: 1; }
   .clock .time { font-size: calc(var(--unit) * 5); font-weight: 300; line-height: 1; letter-spacing: -0.02em; }
   .clock .date { font-size: calc(var(--unit) * 1.7); color: var(--muted); margin-top: calc(var(--unit) * 0.6); }
   .progress {
@@ -142,6 +150,13 @@
   .notice .mark { width: calc(var(--unit) * 7); height: calc(var(--unit) * 7); padding: 0 calc(var(--unit) * 1.4); animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.45; } }
   .stale { color: #ffb4a8; }
+  /* Hide static elements: the brand bar, the progress bars and each outlet's badge never move
+     between screens, so on an OLED panel they are the first thing to mark. The class comes from
+     the setting before the slides are built, so the headlines get the space they free up. */
+  body.plain .brand, body.plain .progress { display: none; }
+  body.plain .outlet img, body.plain .outlet .initial { display: none; }
+  /* With the clock off as well nothing is left at the top, so the headlines take it back. */
+  body.plain.no-clock .content { top: calc(var(--unit) * 5); bottom: calc(var(--unit) * 5); }
 </style>
 </head>
 <body>
@@ -163,6 +178,9 @@
   var seconds = Math.max(5, Number(options.secondsPerStory) || 12);
   document.documentElement.style.setProperty('--duration', seconds + 's');
   if (options.language) document.documentElement.lang = options.language;
+  // Set before the slides are built: the layout and the text fitting both depend on it.
+  if (options.hideStatic) document.body.classList.add('plain');
+  if (options.showClock === false) document.body.classList.add('no-clock');
 
   // Base, first glow and second glow for each slide, in turn.
   var palettes = [
@@ -213,6 +231,19 @@
     };
     tick();
     setInterval(tick, 1000 * 15);
+    // Half-hourly corner swap, timed off the wall clock: a republish at a refresh boundary lands
+    // on the same side as before, and every kiosk showing the same half hour agrees.
+    if (options.clockSwap) {
+      var half = 30 * 60 * 1000;
+      var place = function () {
+        document.body.classList.toggle('clock-left', Math.floor(Date.now() / half) % 2 === 1);
+      };
+      var flip = function () {
+        place();
+        setTimeout(flip, half - (Date.now() % half));
+      };
+      flip();
+    }
   }
 
   var root = document.getElementById('slides');

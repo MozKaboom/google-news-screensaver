@@ -87,7 +87,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
         settings = next;
         if (worker == null || previous == null) return;
         if (next.refreshMinutes != previous.refreshMinutes || next.storyLimit() != previous.storyLimit()
-                || !next.feedUrl().equals(previous.feedUrl()) || (next.showLogos && !previous.showLogos)) {
+                || !next.feedUrl().equals(previous.feedUrl()) || next.logos() != previous.logos()) {
             scheduleRefresh(0);
         } else if (!next.equals(previous)) {
             worker.execute(this::render);
@@ -136,7 +136,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             // Logos already fetched for the same outlet are reused, so a refresh only downloads new ones.
             Map<String, String> cache = new HashMap<>();
             Map<String, String> byStory = new HashMap<>();
-            if (current.showLogos) {
+            if (current.logos()) {
                 for (Map<String, Object> story : fresh) {
                     if (Thread.currentThread().isInterrupted()) return;
                     String site = (String) story.get("site");
@@ -176,7 +176,7 @@ public final class GoogleNewsPlugin implements KioskPlugin {
     void render() {
         if (template == null) return;
         Settings current = settings;
-        Map<String, String> shown = current.showLogos ? logos : Collections.<String, String>emptyMap();
+        Map<String, String> shown = current.logos() ? logos : Collections.<String, String>emptyMap();
         String html = Renderer.html(template, stories, shown, current.options(), updated, error);
         if (html.equals(lastHtml)) return;
         lastHtml = html;
@@ -221,6 +221,8 @@ public final class GoogleNewsPlugin implements KioskPlugin {
         final boolean showLogos;
         final boolean showCoverage;
         final boolean showClock;
+        final boolean clockSwap;
+        final boolean hideStatic;
 
         Settings(Map<String, Object> values) {
             edition = choice(values.get("edition"), HeadlineFeed.EDITIONS.keySet(), "United Kingdom");
@@ -233,6 +235,13 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             showLogos = flag(values.get("showLogos"), true);
             showCoverage = flag(values.get("showCoverage"), true);
             showClock = flag(values.get("showClock"), true);
+            clockSwap = flag(values.get("clockSwap"), false);
+            hideStatic = flag(values.get("hideStatic"), false);
+        }
+
+        /** The outlet badge is drawn from the logo, so hiding the badges saves the downloads too. */
+        boolean logos() {
+            return showLogos && !hideStatic;
         }
 
         /** The story count rounded up to whole screens, so no screen is left part empty. */
@@ -253,6 +262,8 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             options.put("secondsPerStory", secondsPerStory);
             options.put("showCoverage", showCoverage);
             options.put("showClock", showClock);
+            options.put("clockSwap", clockSwap);
+            options.put("hideStatic", hideStatic);
             return options;
         }
 
@@ -276,11 +287,12 @@ public final class GoogleNewsPlugin implements KioskPlugin {
             Settings o = (Settings) other;
             return edition.equals(o.edition) && section.equals(o.section) && search.equals(o.search)
                 && storyCount == o.storyCount && perScreen == o.perScreen && secondsPerStory == o.secondsPerStory && refreshMinutes == o.refreshMinutes
-                && showLogos == o.showLogos && showCoverage == o.showCoverage && showClock == o.showClock;
+                && showLogos == o.showLogos && showCoverage == o.showCoverage && showClock == o.showClock
+                && clockSwap == o.clockSwap && hideStatic == o.hideStatic;
         }
 
         @Override public int hashCode() {
-            return Objects.hash(edition, section, search, storyCount, perScreen, secondsPerStory, refreshMinutes, showLogos, showCoverage, showClock);
+            return Objects.hash(edition, section, search, storyCount, perScreen, secondsPerStory, refreshMinutes, showLogos, showCoverage, showClock, clockSwap, hideStatic);
         }
     }
 }
